@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Esmoda — Color QR Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Montserrat:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0d0d0d;
+    --surface: #161616;
+    --border: #2a2a2a;
+    --gold: #c9a96e;
+    --gold-dim: #8a7050;
+    --text: #e8e0d5;
+    --muted: #666;
+    --lac: #c9a96e;
+    --gel: #7eb8c9;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 300;
+    min-height: 100vh;
+  }
+
+  header {
+    border-bottom: 1px solid var(--border);
+    padding: 28px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.5rem;
+    font-weight: 300;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+
+  .logo span { color: var(--text); }
+
+  .controls {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  input[type="text"] {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 16px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 300;
+    letter-spacing: 0.1em;
+    outline: none;
+    width: 220px;
+  }
+
+  input[type="text"]:focus { border-color: var(--gold-dim); }
+  input[type="text"]::placeholder { color: var(--muted); }
+
+  select {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 16px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 300;
+    letter-spacing: 0.1em;
+    outline: none;
+    cursor: pointer;
+  }
+
+  btn, .btn {
+    background: transparent;
+    border: 1px solid var(--gold-dim);
+    color: var(--gold);
+    padding: 9px 20px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 400;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn:hover { background: var(--gold); color: var(--bg); }
+  .btn.primary { background: var(--gold); color: var(--bg); border-color: var(--gold); }
+  .btn.primary:hover { background: #b8924a; }
+
+  .filters {
+    padding: 16px 40px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+  }
+
+  .filter-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 6px 14px;
+    font-family: 'Montserrat', sans-serif;
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .filter-btn.active { border-color: var(--gold-dim); color: var(--gold); }
+  .filter-btn:hover { color: var(--text); border-color: var(--border); }
+
+  .stats {
+    padding: 12px 40px;
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    padding: 0;
+  }
+
+  .card {
+    background: var(--surface);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+  }
+
+  .card-brand {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    font-size: 0.58rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .card-type {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    font-size: 0.58rem;
+    letter-spacing: 0.1em;
+    padding: 2px 7px;
+    border: 1px solid;
+  }
+
+  .card-type.lac { color: var(--lac); border-color: var(--lac); }
+  .card-type.gel { color: var(--gel); border-color: var(--gel); }
+
+  .qr-box {
+    margin-top: 16px;
+    background: #fff;
+    padding: 6px;
+    width: 110px;
+    height: 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .qr-box canvas, .qr-box img { width: 98px !important; height: 98px !important; }
+
+  .card-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.9rem;
+    font-weight: 300;
+    text-align: center;
+    line-height: 1.3;
+    color: var(--text);
+  }
+
+  .card-code {
+    font-size: 0.62rem;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  .print-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 5px 10px;
+    font-size: 0.62rem;
+    letter-spacing: 0.1em;
+    font-family: 'Montserrat', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .print-btn:hover { border-color: var(--gold-dim); color: var(--gold); }
+
+  .section-header {
+    background: var(--bg);
+    grid-column: 1 / -1;
+    padding: 16px 24px 10px;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--gold-dim);
+    border-top: 1px solid var(--border);
+  }
+
+  .add-form {
+    padding: 20px 40px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: none;
+    gap: 12px;
+    flex-wrap: wrap;
+    align-items: flex-end;
+  }
+
+  .add-form.open { display: flex; }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group label { font-size: 0.62rem; letter-spacing: 0.15em; color: var(--muted); text-transform: uppercase; }
+
+  @media print {
+    header, .controls, .filters, .stats, .add-form, .print-btn, .filter-btn { display: none !important; }
+    body { background: #fff; color: #000; }
+    .grid { background: #fff; gap: 8px; grid-template-columns: repeat(4, 1fr); }
+    .card { background: #fff; border: 1px solid #ddd; break-inside: avoid; }
+    .card-name { color: #000; }
+    .card-code { color: #666; }
+    .card-brand, .card-type { color: #999; }
+    .card-type.lac { color: #b8924a; border-color: #b8924a; }
+    .card-type.gel { color: #5a9ab0; border-color: #5a9ab0; }
+    .section-header { color: #999; background: #f5f5f5; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Esmoda <span>/ Color QR</span></div>
+  <div class="controls">
+    <button class="btn" onclick="toggleAddForm()">+ Add Color</button>
+    <button class="btn primary" onclick="window.print()">🖨 Print All</button>
+  </div>
+</header>
+
+<div class="add-form" id="addForm">
+  <div class="form-group">
+    <label>Color Name</label>
+    <input type="text" id="newName" placeholder="e.g. Bubble Bath">
+  </div>
+  <div class="form-group">
+    <label>Code</label>
+    <input type="text" id="newCode" placeholder="e.g. L03" style="width:100px">
+  </div>
+  <div class="form-group">
+    <label>Brand</label>
+    <select id="newBrand">
+      <option value="OPI">OPI</option>
+      <option value="DND">DND</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label>Type</label>
+    <select id="newType">
+      <option value="Lacquer">Lacquer</option>
+      <option value="Gel">Gel</option>
+    </select>
+  </div>
+  <div class="form-group">
+    <label>&nbsp;</label>
+    <button class="btn primary" onclick="addColor()">Add & Generate QR</button>
+  </div>
+</div>
+
+<div class="filters">
+  <button class="filter-btn active" onclick="setFilter('all', this)">All</button>
+  <button class="filter-btn" onclick="setFilter('OPI', this)">OPI</button>
+  <button class="filter-btn" onclick="setFilter('DND', this)">DND</button>
+  <button class="filter-btn" onclick="setFilter('Lacquer', this)">Lacquer</button>
+  <button class="filter-btn" onclick="setFilter('Gel', this)">Gel</button>
+</div>
+
+<div class="stats" id="stats"></div>
+<div class="grid" id="grid"></div>
+
+<script>
+const FORM_BASE = "https://docs.google.com/forms/d/e/1FAIpQLScaii8QMdUkEoWuh9F__tI_2PFK7dyss5kzoxHTCAPHLg5dnA/viewform?usp=pp_url";
+const ENTRY_COLOR = "entry.1278433406";
+const ENTRY_BRAND = "entry.726753727";
+const ENTRY_TYPE  = "entry.881899386";
+
+const OPI_COLORS = [
+  // REDS
+  {name:"Big Apple Red",code:"N25",cat:"Reds"},
+  {name:"I'm Not Really a Waitress",code:"H02",cat:"Reds"},
+  {name:"OPI Red",code:"L72",cat:"Reds"},
+  {name:"The Thrill of Brazil",code:"A16",cat:"Reds"},
+  {name:"Got the Blues for Red",code:"H06",cat:"Reds"},
+  {name:"Chick Flick Cherry",code:"B03",cat:"Reds"},
+  {name:"Danke-Shiny Red",code:"G13",cat:"Reds"},
+  {name:"La Paz-itively Hot",code:"M13",cat:"Reds"},
+  {name:"Red Hot Rio",code:"A68",cat:"Reds"},
+  {name:"Charged Up Cherry",code:"GCM76",cat:"Reds"},
+  {name:"Coca-Cola Red",code:"Collab",cat:"Reds"},
+  {name:"We the Female",code:"W64",cat:"Reds"},
+  // CORALS
+  {name:"Cajun Shrimp",code:"L64",cat:"Corals & Orange"},
+  {name:"Strawberry Margarita",code:"M23",cat:"Corals & Orange"},
+  {name:"No Tan Lines",code:"N81",cat:"Corals & Orange"},
+  {name:"Orange You a Rock Star?",code:"N71",cat:"Corals & Orange"},
+  {name:"Toucan Do It If You Try",code:"T23",cat:"Corals & Orange"},
+  {name:"Suzi Takes a Sound Bath",code:"F008",cat:"Corals & Orange"},
+  // PINKS
+  {name:"Mod About You",code:"B56",cat:"Pinks"},
+  {name:"Tickle My Francey",code:"H87",cat:"Pinks"},
+  {name:"Passion",code:"L39",cat:"Pinks"},
+  {name:"Aphrodite's Pink Nightie",code:"G01",cat:"Pinks"},
+  {name:"Miami Beet",code:"B78",cat:"Pinks"},
+  {name:"Flashbulb Fuchsia",code:"B39",cat:"Pinks"},
+  {name:"It's a Girl!",code:"H39",cat:"Pinks"},
+  {name:"ElePhantastic Pink",code:"I42",cat:"Pinks"},
+  {name:"Sweetheart",code:"H47",cat:"Pinks"},
+  {name:"Princesses Rule!",code:"R44",cat:"Pinks"},
+  {name:"Throw Me a Kiss",code:"SH2",cat:"Pinks"},
+  {name:"Love Is in the Bare",code:"SH5",cat:"Pinks"},
+  {name:"Pink to Envy",code:"P10",cat:"Pinks"},
+  {name:"Ring Bear-er",code:"SH4",cat:"Pinks"},
+  {name:"Do You Lilac It?",code:"B29",cat:"Pinks"},
+  {name:"Pink Ladies Rule the School",code:"G48",cat:"Pinks"},
+  {name:"Stop I'm Blushing!",code:"B57",cat:"Pinks"},
+  {name:"Bare My Soul",code:"F16",cat:"Pinks"},
+  {name:"Lisbon Wants Moor OPI",code:"L18",cat:"Pinks"},
+  {name:"Pink Flamenco",code:"E50",cat:"Pinks"},
+  // NUDES
+  {name:"Bubble Bath",code:"L03",cat:"Nudes & Neutrals"},
+  {name:"Dulce de Leche",code:"A15",cat:"Nudes & Neutrals"},
+  {name:"Samoan Sand",code:"P61",cat:"Nudes & Neutrals"},
+  {name:"Put It in Neutral",code:"T66",cat:"Nudes & Neutrals"},
+  {name:"Do You Take Lei Away?",code:"H72",cat:"Nudes & Neutrals"},
+  {name:"Coconuts Over OPI",code:"P010",cat:"Nudes & Neutrals"},
+  {name:"Baby, Take a Vow",code:"SH1",cat:"Nudes & Neutrals"},
+  {name:"Icelanded a Bottle",code:"I59",cat:"Nudes & Neutrals"},
+  {name:"Double Nude-y",code:"P002",cat:"Nudes & Neutrals"},
+  {name:"Funny Bunny",code:"H22",cat:"Nudes & Neutrals"},
+  {name:"Barefoot in Barcelona",code:"E27",cat:"Nudes & Neutrals"},
+  {name:"Tiramisu for Two",code:"V58",cat:"Nudes & Neutrals"},
+  // WHITES
+  {name:"Alpine Snow",code:"L00",cat:"Whites & Sheers"},
+  {name:"I Believe in Manicures",code:"GCS",cat:"Whites & Sheers"},
+  {name:"Clean Slate",code:"F025",cat:"Whites & Sheers"},
+  {name:"Pale to the Chief",code:"W57",cat:"Whites & Sheers"},
+  {name:"Fiji",code:"H025",cat:"Whites & Sheers"},
+  // BROWNS
+  {name:"You Don't Know Jacques!",code:"F15",cat:"Browns & Taupes"},
+  {name:"Espresso Your Inner Self",code:"LA04",cat:"Browns & Taupes"},
+  {name:"Chocolate Moose",code:"C89",cat:"Browns & Taupes"},
+  {name:"Brown to Earth",code:"F004",cat:"Browns & Taupes"},
+  {name:"Worth a Pretty Penne",code:"V27",cat:"Browns & Taupes"},
+  {name:"Don't Melbourne the Toast",code:"A53",cat:"Browns & Taupes"},
+  // BURGUNDY
+  {name:"Malaga Wine",code:"L87",cat:"Burgundy & Wine"},
+  {name:"Black Cherry Chutney",code:"I43",cat:"Burgundy & Wine"},
+  {name:"Bogota Blackberry",code:"F61",cat:"Burgundy & Wine"},
+  {name:"St. Petersburgundy",code:"R62",cat:"Burgundy & Wine"},
+  {name:"Edin-Burgundy",code:"U11",cat:"Burgundy & Wine"},
+  {name:"Red Velvet Vixen",code:"HRS05",cat:"Burgundy & Wine"},
+  // PURPLES
+  {name:"Lincoln Park After Dark",code:"W42",cat:"Purples"},
+  {name:"Purple Palazzo Pants",code:"V34",cat:"Purples"},
+  {name:"Pamplona Purple",code:"E50p",cat:"Purples"},
+  {name:"Violet Visionary",code:"LA11",cat:"Purples"},
+  {name:"Catherine the Grape",code:"R57",cat:"Purples"},
+  {name:"Lucky Lucky Lavender",code:"H22l",cat:"Purples"},
+  // BLUES
+  {name:"Russian Navy",code:"R54",cat:"Blues"},
+  {name:"OPI Ink.",code:"B61",cat:"Blues"},
+  {name:"Yoga-ta Get This Blue",code:"B10",cat:"Blues"},
+  {name:"Light My Sapphire",code:"B60",cat:"Blues"},
+  {name:"Mi Casa Es Blue Casa",code:"M83b",cat:"Blues"},
+  {name:"Keeping Suzi at Bay",code:"H27",cat:"Blues"},
+  // GREENS
+  {name:"Mexico City Move-Mint",code:"M83",cat:"Greens"},
+  {name:"Verde Nice to Meet You",code:"MEX11",cat:"Greens"},
+  {name:"Don't Wait, Create",code:"B012",cat:"Greens"},
+  {name:"Sage It for Later",code:"2026s",cat:"Greens"},
+  {name:"Teal the Cows Come Home",code:"Brig",cat:"Greens"},
+  {name:"Never a Dulles Moment",code:"W57g",cat:"Greens"},
+  // DARKS
+  {name:"Black Onyx",code:"T02",cat:"Dark & Black"},
+  {name:"My Private Jet",code:"B59b",cat:"Dark & Black"},
+  {name:"Siberian Nights",code:"R52",cat:"Dark & Black"},
+  // METALLICS
+  {name:"This Silver's Mine!",code:"GCS2",cat:"Metallics"},
+  {name:"Golden Rules!",code:"B63",cat:"Metallics"},
+  {name:"Gliterally Shimmer",code:"GCS3",cat:"Metallics"},
+];
+
+const DND_COLORS = [
+  // REDS
+  {name:"Ferrari Red",code:"430",cat:"Reds"},
+  {name:"Dark Scarlet",code:"432",cat:"Reds"},
+  {name:"Striking Red",code:"474",cat:"Reds"},
+  {name:"Raspberry",code:"431",cat:"Reds"},
+  {name:"Boston University Red",code:"429",cat:"Reds"},
+  {name:"Rock N Rose",code:"451",cat:"Reds"},
+  {name:"Bright Maroon",code:"420",cat:"Reds"},
+  {name:"Cherry Red",code:"437",cat:"Reds"},
+  {name:"Siren",code:"468",cat:"Reds"},
+  {name:"Poppy",code:"479",cat:"Reds"},
+  {name:"Left Him On Red",code:"163",cat:"Reds"},
+  // BURGUNDY
+  {name:"Winter Wine",code:"752",cat:"Burgundy & Wine"},
+  {name:"Cherry Mocha",code:"751",cat:"Burgundy & Wine"},
+  {name:"Muted Berry",code:"459",cat:"Burgundy & Wine"},
+  {name:"Brandy Wine",code:"466",cat:"Burgundy & Wine"},
+  {name:"Valentine Red",code:"DC064",cat:"Burgundy & Wine"},
+  {name:"Dark Cherry",code:"755",cat:"Burgundy & Wine"},
+  // CORALS
+  {name:"Fiery Flamingo",code:"454",cat:"Corals & Orange"},
+  {name:"Hot Jazz",code:"463",cat:"Corals & Orange"},
+  {name:"Pastel Orange",code:"426",cat:"Corals & Orange"},
+  {name:"Portland Orange",code:"422",cat:"Corals & Orange"},
+  {name:"Terra Cotta",code:"425",cat:"Corals & Orange"},
+  {name:"Mango Tango",code:"464",cat:"Corals & Orange"},
+  // PINKS
+  {name:"Flamingo Pink",code:"413",cat:"Pinks"},
+  {name:"Summer Hot Pink",code:"414",cat:"Pinks"},
+  {name:"Kinky Pinky",code:"417",cat:"Pinks"},
+  {name:"Pretty In Pink",code:"461",cat:"Pinks"},
+  {name:"Fiery Fuchsia",code:"475",cat:"Pinks"},
+  {name:"Fuchsia Star",code:"403",cat:"Pinks"},
+  {name:"Pinky Star",code:"408",cat:"Pinks"},
+  {name:"First Kiss",code:"449",cat:"Pinks"},
+  {name:"Short N Sweet",code:"444",cat:"Pinks"},
+  {name:"Forgotten Pink",code:"472",cat:"Pinks"},
+  {name:"Cotton Candy",code:"807",cat:"Pinks"},
+  {name:"Whirly Pop",code:"726",cat:"Pinks"},
+  {name:"Ballet Pink",code:"601",cat:"Pinks"},
+  {name:"Petal",code:"418",cat:"Pinks"},
+  {name:"Bubblegum",code:"416",cat:"Pinks"},
+  {name:"Rose Quartz",code:"412",cat:"Pinks"},
+  {name:"Victorian Blush",code:"552",cat:"Pinks"},
+  // NUDES
+  {name:"Perfect Nude",code:"867",cat:"Nudes & Neutrals"},
+  {name:"Hazelnut",code:"607",cat:"Nudes & Neutrals"},
+  {name:"Season Beige",code:"488",cat:"Nudes & Neutrals"},
+  {name:"Desert Spice",code:"462",cat:"Nudes & Neutrals"},
+  {name:"Almond Milk",code:"490",cat:"Nudes & Neutrals"},
+  {name:"Sandstone",code:"486",cat:"Nudes & Neutrals"},
+  {name:"Biscotti",code:"483",cat:"Nudes & Neutrals"},
+  {name:"Champagne",code:"482",cat:"Nudes & Neutrals"},
+  {name:"Linen",code:"484",cat:"Nudes & Neutrals"},
+  {name:"Daquiri",code:"458",cat:"Nudes & Neutrals"},
+  {name:"Bare Neutrals",code:"345",cat:"Nudes & Neutrals"},
+  // WHITES
+  {name:"Snow Flake",code:"448",cat:"Whites & Sheers"},
+  {name:"Milk",code:"491",cat:"Whites & Sheers"},
+  {name:"Pearl",code:"492",cat:"Whites & Sheers"},
+  {name:"Opal",code:"493",cat:"Whites & Sheers"},
+  {name:"Crystal",code:"494",cat:"Whites & Sheers"},
+  {name:"Milky White",code:"439",cat:"Whites & Sheers"},
+  {name:"Coconut Silk",code:"460",cat:"Whites & Sheers"},
+  {name:"Cute Bunny",code:"234",cat:"Whites & Sheers"},
+  // BROWNS
+  {name:"Brownie",code:"608",cat:"Browns & Taupes"},
+  {name:"Coffee Bean",code:"609",cat:"Browns & Taupes"},
+  {name:"Chestnut",code:"610",cat:"Browns & Taupes"},
+  {name:"Cinnamon Spice",code:"611",cat:"Browns & Taupes"},
+  {name:"Toffee",code:"612",cat:"Browns & Taupes"},
+  // BLUES & PURPLES
+  {name:"Blue Lake CA",code:"530",cat:"Blues"},
+  {name:"Northern Sky",code:"468b",cat:"Blues"},
+  {name:"Blue De France",code:"437b",cat:"Blues"},
+  {name:"Blue Island IL",code:"528",cat:"Blues"},
+  {name:"Baby Blue",code:"436",cat:"Blues"},
+  {name:"Navy Blue",code:"529",cat:"Blues"},
+  {name:"Purple Heart",code:"415",cat:"Purples"},
+  {name:"Lush Lilac Star",code:"405",cat:"Purples"},
+  {name:"Purple Pride",code:"416",cat:"Purples"},
+  {name:"Purple Spring",code:"439p",cat:"Purples"},
+  {name:"Lavender Daisy",code:"404",cat:"Purples"},
+  {name:"Lovely Lavender",code:"542",cat:"Purples"},
+  {name:"Lunar Lavender",code:"913",cat:"Purples"},
+  // GREENS
+  {name:"Air Of Mint",code:"427",cat:"Greens"},
+  {name:"Emerald Stone",code:"471",cat:"Greens"},
+  {name:"Wood Lake",code:"446",cat:"Greens"},
+  {name:"Gulf Stream",code:"434",cat:"Greens"},
+  {name:"Forest Green",code:"470",cat:"Greens"},
+  {name:"Jade",code:"428",cat:"Greens"},
+  {name:"Soaring Sky",code:"514",cat:"Greens"},
+  // DARKS
+  {name:"Black Licorice",code:"447",cat:"Dark & Black"},
+  {name:"Midnight",code:"469",cat:"Dark & Black"},
+  {name:"Onyx",code:"447b",cat:"Dark & Black"},
+  {name:"Espresso",code:"447c",cat:"Dark & Black"},
+  // METALLICS
+  {name:"Silver Star",code:"442",cat:"Metallics"},
+  {name:"Golden Orange Star",code:"412m",cat:"Metallics"},
+  {name:"Twinkle Little Star",code:"443",cat:"Metallics"},
+  {name:"Chrome",code:"444m",cat:"Metallics"},
+  // NEONS
+  {name:"Neon Pink",code:"5",cat:"Neons"},
+];
+
+// Build full list with brand + both types
+let allColors = [];
+OPI_COLORS.forEach(c => {
+  allColors.push({...c, brand:"OPI", type:"Lacquer"});
+  allColors.push({...c, brand:"OPI", type:"Gel"});
+});
+DND_COLORS.forEach(c => {
+  allColors.push({...c, brand:"DND", type:"Lacquer"});
+  allColors.push({...c, brand:"DND", type:"Gel"});
+});
+
+let currentFilter = 'all';
+let qrInstances = {};
+
+function buildUrl(name, brand, type) {
+  return `${FORM_BASE}&${ENTRY_COLOR}=${encodeURIComponent(name)}&${ENTRY_BRAND}=${encodeURIComponent(brand)}&${ENTRY_TYPE}=${encodeURIComponent(type)}`;
+}
+
+function getVisible() {
+  if (currentFilter === 'all') return allColors;
+  return allColors.filter(c =>
+    c.brand === currentFilter || c.type === currentFilter
+  );
+}
+
+function setFilter(f, btn) {
+  currentFilter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function render() {
+  const visible = getVisible();
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  document.getElementById('stats').textContent = `Showing ${visible.length} QR codes`;
+
+  // Group by category
+  const cats = {};
+  visible.forEach(c => {
+    const key = `${c.brand}__${c.cat}`;
+    if (!cats[key]) cats[key] = {brand: c.brand, cat: c.cat, items: []};
+    cats[key].items.push(c);
+  });
+
+  Object.values(cats).forEach(group => {
+    const hdr = document.createElement('div');
+    hdr.className = 'section-header';
+    hdr.textContent = `${group.brand} — ${group.cat}`;
+    grid.appendChild(hdr);
+
+    group.items.forEach(color => {
+      const id = `${color.brand}_${color.code}_${color.type}`.replace(/[^a-z0-9]/gi,'_');
+      const url = buildUrl(color.name, color.brand, color.type);
+      const card = document.createElement('div');
+      card.className = 'card';
+      card.innerHTML = `
+        <div class="card-brand">${color.brand}</div>
+        <div class="card-type ${color.type === 'Lacquer' ? 'lac' : 'gel'}">${color.type === 'Lacquer' ? 'LAC' : 'GEL'}</div>
+        <div class="qr-box" id="qr_${id}"></div>
+        <div class="card-name">${color.name}</div>
+        <div class="card-code">${color.code}</div>
+        <button class="print-btn" onclick="printOne('${id}','${color.name.replace(/'/g,"\\'")}','${color.brand}','${color.type}','${color.code}')">Print</button>
+      `;
+      grid.appendChild(card);
+
+      setTimeout(() => {
+        const el = document.getElementById(`qr_${id}`);
+        if (el && !el.hasChildNodes()) {
+          new QRCode(el, { text: url, width: 98, height: 98, correctLevel: QRCode.CorrectLevel.M });
+        }
+      }, 0);
+    });
+  });
+}
+
+function printOne(id, name, brand, type, code) {
+  const el = document.getElementById(`qr_${id}`);
+  const canvas = el ? el.querySelector('canvas') : null;
+  if (!canvas) return;
+  const dataUrl = canvas.toDataURL();
+  const w = window.open('', '_blank');
+  w.document.write(`
+    <html><head><title>QR — ${name}</title>
+    <style>
+      body { font-family: 'Montserrat', sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; margin:0; background:#fff; }
+      img { width:160px; height:160px; }
+      h2 { font-size:14px; margin:10px 0 4px; font-weight:500; text-align:center; }
+      p { font-size:11px; color:#888; margin:0; letter-spacing:0.1em; }
+      .badge { font-size:10px; padding:2px 8px; border:1px solid; margin-top:6px; letter-spacing:0.15em; text-transform:uppercase; }
+      .lac { color:#b8924a; border-color:#b8924a; }
+      .gel { color:#5a9ab0; border-color:#5a9ab0; }
+    </style></head>
+    <body onload="window.print()">
+      <img src="${dataUrl}">
+      <h2>${name}</h2>
+      <p>${brand} · ${code}</p>
+      <div class="badge ${type === 'Lacquer' ? 'lac' : 'gel'}">${type}</div>
+    </body></html>
+  `);
+}
+
+function toggleAddForm() {
+  const f = document.getElementById('addForm');
+  f.classList.toggle('open');
+}
+
+function addColor() {
+  const name = document.getElementById('newName').value.trim();
+  const code = document.getElementById('newCode').value.trim();
+  const brand = document.getElementById('newBrand').value;
+  const type = document.getElementById('newType').value;
+  if (!name) return alert('Enter color name');
+  allColors.push({name, code, brand, type, cat:'Custom'});
+  document.getElementById('newName').value = '';
+  document.getElementById('newCode').value = '';
+  render();
+  toggleAddForm();
+}
+
+render();
+</script>
+</body>
+</html>
